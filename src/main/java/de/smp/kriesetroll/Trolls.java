@@ -11,12 +11,13 @@ import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.util.Prediction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -116,13 +117,13 @@ final class Trolls {
         Vec3 spot = null;
         for (double dist = 1.6; dist >= 0.8; dist -= 0.4) {
             Vec3 s = p.position().add(look.scale(dist));
-            AABB box = EntityType.CHICKEN.getDimensions().makeBoundingBox(s).expandTowards(0, 0.8, 0);
+            AABB box = EntityTypes.CHICKEN.getDimensions().makeBoundingBox(s).expandTowards(0, 0.8, 0);
             if (level.noCollision(box)) { spot = s; break; }
         }
         if (spot == null) return "vor dem Spieler ist kein Platz";
 
-        Mob chicken = EntityType.CHICKEN.create(level, EntitySpawnReason.COMMAND);
-        Mob zombie = EntityType.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
+        Mob chicken = EntityTypes.CHICKEN.create(level, EntitySpawnReason.COMMAND);
+        Mob zombie = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         if (chicken == null || zombie == null) return "Entity konnte nicht erzeugt werden";
 
         float faceYaw = p.getYRot() + 180f;   // schaut den Spieler an
@@ -132,7 +133,7 @@ final class Trolls {
             m.setYHeadRot(faceYaw);
             m.setYBodyRot(faceYaw);
             m.setNoAi(true);           // greift nicht an, laeuft nicht weg
-            m.setInvulnerable(true);
+            m.setPermanentlyInvulnerable(true);
             m.addTag(KrieseTroll.TAG);
         }
         zombie.setBaby(true);
@@ -145,7 +146,7 @@ final class Trolls {
         zombie.startRiding(chicken);
 
         level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.ZOMBIE_AMBIENT, SoundSource.HOSTILE, 2.0f, 1.4f);
-        level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.CHICKEN_HURT, SoundSource.HOSTILE, 1.5f, 1.0f);
+        level.playSound(null, spot.x, spot.y, spot.z, SoundEvents.CHICKEN_HURT_BABY.value(), SoundSource.HOSTILE, 1.5f, 1.0f);
 
         // Nach 1,5 s ohne Drops wieder weg
         KrieseTroll.removeLater(zombie, JUMPSCARE_TICKS);
@@ -230,7 +231,7 @@ final class Trolls {
 
         int slot = filled.get(ThreadLocalRandom.current().nextInt(filled.size()));
         ItemStack stack = inv.removeItemNoUpdate(slot);
-        ItemEntity dropped = p.drop(stack, false, true);
+        ItemEntity dropped = p.drop(stack, false, Prediction.SERVER_ONLY);
         if (dropped == null) {
             inv.setItem(slot, stack);   // Drop hat nicht geklappt -> zurueck ins Inventar
             return "Drop wurde verhindert";
