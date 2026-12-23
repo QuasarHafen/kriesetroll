@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "kriesetroll",
+  "version": "${version}",
+  "name": "KrieseTroll",
+  "description": "Harmlose Admin-Trolls fuer Kriese SMP: Rueckwaerts-Teleport, Chicken-Jockey-Jumpscare, Inventar-Tausch, Helm ab, Item-Drop, Troll-Effekte.",
+  "authors": ["QuasarHafen"],
+  "license": "MIT",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["de.smp.kriesetroll.KrieseTroll"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~26.3",
+    "fabric-api": "*",
+    "java": ">=25"
+  }
+}

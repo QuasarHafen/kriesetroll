@@ -1,0 +1,53 @@
+name: API-Probe
+on:
+  push:
+    branches: ["api-probe"]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "25" }
+      - uses: gradle/actions/setup-gradle@v5
+        with: { gradle-version: "9.9.0" }
+      - run: gradle compileJava --no-daemon || true
+      - name: Probe
+        run: |
+          JAR=$(find ~/.gradle .gradle -name 'minecraft-*.jar' -size +10M 2>/dev/null | grep -v sources | head -1)
+          echo "JAR=$JAR"
+          mkdir x && cd x && unzip -q "$JAR" 'net/minecraft/*'
+          FAPI=$(find ~/.gradle -name 'fabric-entity-events*.jar' | head -1); echo "FAPI=$FAPI"
+          P() { echo "=== $1 | $2 ==="; javap -cp . "$1" 2>&1 | grep -iE "$2" | head -40; }
+          P net.minecraft.network.chat.ClickEvent "RunCommand|SuggestCommand|class|interface|record"
+          for c in $(find net/minecraft/network/chat -name 'ClickEvent$*.class' -o -name 'HoverEvent$*.class'); do echo "--- $c"; javap -cp . ${c%.class} | head -8; done
+          P net.minecraft.network.chat.Style "withClickEvent|withHoverEvent"
+          P net.minecraft.network.chat.MutableComponent "append\(|withStyle"
+          P net.minecraft.network.protocol.game.ClientboundSoundPacket "<init>|ClientboundSoundPacket\("
+          P net.minecraft.sounds.SoundEvents " CREEPER_PRIMED| ENDERMAN_STARE| ENDERMAN_TELEPORT| AMBIENT_CAVE| TNT_PRIMED| PLAYER_HURT | GENERIC_EXPLODE| ANVIL_LAND| GHAST_SCREAM| WITCH_CELEBRATE| VILLAGER_NO"
+          P net.minecraft.world.entity.EntityTypes " TNT| LIGHTNING_BOLT"
+          P net.minecraft.world.entity.item.PrimedTnt "setFuse|<init>|PrimedTnt\("
+          P net.minecraft.world.entity.LightningBolt "setVisualOnly|<init>|LightningBolt\("
+          P net.minecraft.world.entity.Entity "hurtMarked|setDeltaMovement|getDeltaMovement|createCommandSourceStack|getServer\(|level\(\)"
+          P net.minecraft.server.level.ServerPlayer "createCommandSourceStack|level\(\)|getServer|server;|teleportTo|sendSystemMessage"
+          P net.minecraft.server.network.ServerCommonPacketListenerImpl "disconnect\("
+          P net.minecraft.server.network.ServerGamePacketListenerImpl "disconnect\(|send\(|getRemoteAddress"
+          P net.minecraft.world.damagesource.DamageSource "getEntity|getDirectEntity"
+          P net.minecraft.world.entity.OwnableEntity "getOwner"
+          P net.minecraft.world.entity.TamableAnimal "getOwner|isTame"
+          P net.minecraft.world.item.Items " LAVA_BUCKET| FLINT_AND_STEEL| FIRE_CHARGE| TNT;| CARVED_PUMPKIN"
+          P net.minecraft.world.level.block.Block "getDescriptionId|getName"
+          P net.minecraft.core.registries.BuiltInRegistries " BLOCK;| ENTITY_TYPE;"
+          P net.minecraft.core.DefaultedRegistry "getKey"
+          P net.minecraft.core.Registry "getKey|getId"
+          P net.minecraft.commands.Commands "hasPermission|performPrefixedCommand|LEVEL_GAMEMASTERS"
+          P net.minecraft.server.players.PlayerList "getPlayerByName|broadcastSystemMessage|getPlayer\("
+          P net.minecraft.world.entity.player.Inventory "getSelectedSlot|setSelectedSlot|selected"
+          P net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket "<init>|Clientbound"
+          P net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket "<init>|Clientbound"
+          P net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket "<init>|Clientbound"
+          P net.minecraft.world.entity.EntitySpawnReason "COMMAND|TRIGGERED"
+          P net.minecraft.world.entity.EntityType "create\(|spawn\("
+          echo "=== fabric events ==="
+          for j in $(find ~/.gradle -name 'fabric-entity-events-v1*.jar' -o -name 'fabric-events-interaction-v0*.jar' -o -name 'fabric-message-api-v1*.jar' | grep -v sources | sort -u | head -6); do echo "## $j"; mkdir -p f && (cd f && unzip -qo "$j" '*.class'); done
+          cd f && for c in net/fabricmc/fabric/api/entity/event/v1/ServerLivingEntityEvents\$AfterDeath net/fabricmc/fabric/api/event/player/UseBlockCallback net/fabricmc/fabric/api/event/player/UseItemCallback net/fabricmc/fabric/api/entity/event/v1/ServerPlayerEvents\$AfterRespawn; do javap -cp . $c 2>&1 | head -6; done
