@@ -61,7 +61,9 @@ final class Trolls {
 
     /** Alle Trolls fuer /troll <spieler> zufall. */
     enum Action {
-        ZURUECK("zurueck"), JOCKEY("jockey"), TAUSCH("tausch"), HELM("helm"), DROP("drop"), EFFEKT("effekt");
+        ZURUECK("zurueck"), JOCKEY("jockey"), TAUSCH("tausch"), HELM("helm"), DROP("drop"), EFFEKT("effekt"),
+        CREEPER("creeper"), ENDERMAN("enderman"), HOEHLE("hoehle"), TNT("tnt"), BLITZ("blitz"),
+        DREH("dreh"), HOPS("hops"), WACKELN("wackeln"), FAKEOP("fakeop"), HOTBAR("hotbar");
 
         final String id;
         Action(String id) { this.id = id; }
@@ -74,6 +76,16 @@ final class Trolls {
                 case HELM -> removeHelmet(p);
                 case DROP -> dropItem(p);
                 case EFFEKT -> effect(p, null);
+                case CREEPER -> MoreTrolls.creeper(p);
+                case ENDERMAN -> MoreTrolls.enderman(p);
+                case HOEHLE -> MoreTrolls.cave(p);
+                case TNT -> MoreTrolls.fakeTnt(p);
+                case BLITZ -> MoreTrolls.lightning(p);
+                case DREH -> MoreTrolls.turnAround(p);
+                case HOPS -> MoreTrolls.hop(p);
+                case WACKELN -> MoreTrolls.shake(p);
+                case FAKEOP -> MoreTrolls.fakeOp(p);
+                case HOTBAR -> MoreTrolls.shuffleHotbar(p);
             };
         }
     }

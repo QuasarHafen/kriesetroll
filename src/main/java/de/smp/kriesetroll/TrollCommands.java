@@ -23,6 +23,12 @@ import static de.smp.kriesetroll.KrieseTroll.msg;
  * /troll <spieler> helm                 Helm ins Inventar legen
  * /troll <spieler> drop                 zufaelliges Item droppen (nur im Stehen vor einer Wand)
  * /troll <spieler> effekt [name]        Troll-Effekt (zufaellig oder gezielt)
+ * /troll <spieler> creeper|enderman|hoehle   Geraeusch nur fuer das Opfer
+ * /troll <spieler> tnt                  Fake-TNT, verschwindet vor der Explosion
+ * /troll <spieler> blitz                Blitz ohne Schaden/Feuer hinter dem Spieler
+ * /troll <spieler> dreh|hops|wackeln    umdrehen, kleiner Hopser, Kamera wackelt
+ * /troll <spieler> fakeop               falsche "Made ... a server operator"-Meldung
+ * /troll <spieler> hotbar               Hotbar mischen
  * /troll <spieler> zufall               irgendein Troll, der gerade moeglich ist
  *
  * <spieler> darf auch ein Selektor sein, z. B. @a. Rueckmeldung bekommt nur der Admin.
@@ -40,6 +46,16 @@ final class TrollCommands {
                 .then(action("tausch", Trolls::swapItems))
                 .then(action("helm", Trolls::removeHelmet))
                 .then(action("drop", Trolls::dropItem))
+                .then(action("creeper", MoreTrolls::creeper))
+                .then(action("enderman", MoreTrolls::enderman))
+                .then(action("hoehle", MoreTrolls::cave))
+                .then(action("tnt", MoreTrolls::fakeTnt))
+                .then(action("blitz", MoreTrolls::lightning))
+                .then(action("dreh", MoreTrolls::turnAround))
+                .then(action("hops", MoreTrolls::hop))
+                .then(action("wackeln", MoreTrolls::shake))
+                .then(action("fakeop", MoreTrolls::fakeOp))
+                .then(action("hotbar", MoreTrolls::shuffleHotbar))
                 .then(Commands.literal("effekt")
                     .executes(c -> run(c, "effekt", p -> Trolls.effect(p, null)))
                     .then(Commands.argument("name", StringArgumentType.word())

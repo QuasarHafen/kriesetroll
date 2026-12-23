@@ -39,6 +39,10 @@ public class KrieseTroll implements ModInitializer {
 
     private record Temp(Entity entity, long removeAt) {}
 
+    /** Verzoegerte Troll-Schritte (z. B. Kamera wackeln). */
+    private record Later(ServerPlayer player, long at, Runnable action) {}
+    private static final List<Later> later = new ArrayList<>();
+
     @Override
     public void onInitialize() {
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, env) -> TrollCommands.register(dispatcher));
@@ -53,6 +57,17 @@ public class KrieseTroll implements ModInitializer {
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             lastPos.put(p.getUUID(), p.position());
         }
+        if (!later.isEmpty()) {
+            List<Later> due = new ArrayList<>();
+            later.removeIf(l -> {
+                if (l.player().isRemoved()) return true;      // ausgeloggt -> verwerfen
+                if (ticks >= l.at()) { due.add(l); return true; }
+                return false;
+            });
+            for (Later l : due) {
+                try { l.action().run(); } catch (Exception e) { LOG.warn("Troll-Schritt fehlgeschlagen", e); }
+            }
+        }
         Iterator<Temp> it = temporary.iterator();
         while (it.hasNext()) {
             Temp t = it.next();
@@ -61,6 +76,11 @@ public class KrieseTroll implements ModInitializer {
                 it.remove();
             }
         }
+    }
+
+    /** Fuehrt {@code action} in {@code delayTicks} Ticks aus, solange der Spieler online ist. */
+    static void later(ServerPlayer p, int delayTicks, Runnable action) {
+        later.add(new Later(p, ticks + Math.max(0, delayTicks), action));
     }
 
     /** Laesst das Entity nach {@code lifeTicks} Ticks wieder verschwinden (ohne Drops). */
