@@ -1,7 +1,7 @@
 # KrieseTroll
 
 Serverseitige Troll-Mod für Kriese SMP (Fabric, Minecraft 26.3). Die Spieler brauchen nichts zu installieren.
-Alle Befehle brauchen OP-Level 2. Rückmeldung bekommt nur der Admin, das Opfer merkt nur den Troll.
+`/troll` braucht OP-Level 2, `/abuse` nur Rang `owner`. Beim Trollen gilt: Rückmeldung bekommt nur der Admin, das Opfer merkt nur den Troll.
 
 ## Befehle
 
@@ -29,6 +29,37 @@ Alle Befehle brauchen OP-Level 2. Rückmeldung bekommt nur der Admin, das Opfer 
 
 Effekte: `uebelkeit`, `langsamkeit`, `abbaulahmung`, `blindheit`, `dunkelheit`, `leuchten`, `hunger`, `schwaeche`
 (Dauer und Stufe in `Trolls.java` oben).
+
+## Admin-Abuse (`/abuse`)
+
+Nur für Spieler in der LuckPerms-Gruppe `owner` und die Konsole. Ohne LuckPerms: OP-Level 4.
+`[sekunden]` ist optional (5–600, Standard 45). Mehrere Events können gleichzeitig laufen.
+
+| Befehl | Was passiert |
+|---|---|
+| `/abuse meteore [sekunden]` | Meteoriten schlagen ein und schubsen Spieler weg |
+| `/abuse tntregen [sekunden]` | TNT fällt vom Himmel und „explodiert“ |
+| `/abuse gewitter [sekunden]` | Blitze überall |
+| `/abuse huehner [sekunden]` | Hühner regnen vom Himmel |
+| `/abuse horde [sekunden]` | kleine, schnelle Wüstenzombies schubsen alle herum |
+| `/abuse disco [sekunden]` | Musik, bunte Partikel, alle leuchten |
+| `/abuse mond [sekunden]` | kaum Schwerkraft |
+| `/abuse riesen [sekunden]` / `zwerge` | alle Spieler 2,5-fach bzw. 0,4-fach so groß |
+| `/abuse chaos [sekunden]` | drei zufällige Events auf einmal |
+| `/abuse boss zombie\|spinne\|huhn [spieler]` | Riesen-Boss mit Bossleiste, 150 Leben pro Spieler (max. 1000), höchstens 4 Minuten |
+| `/abuse kraft blitz\|werfen\|greifen\|aus` | Rechtsklick mit Lohenrute: Blitz, Spieler hochwerfen, Spieler greifen und tragen (Schleichen + Klick wirft) |
+| `/abuse schleudern <spieler>` | hochschleudern, landet sanft |
+| `/abuse stop` | beendet alles sofort |
+
+### Was dabei geschützt ist
+
+- **Blöcke:** Meteoriten und TNT sind reine Optik. Felder und Schildkröteneier werden nicht zertrampelt, Blitze ändern weder Kupfer noch Blitzableiter.
+- **Spieler:** während eines Events und 10 s danach (in der Luft bis zur Landung) kein Schaden, auch kein PvP. Wer in Lava, im Void oder in einer Wand landet, kommt an seinen letzten sicheren Platz zurück.
+- **Items:** Waffen und Rüstung verlieren in der Zeit keine Haltbarkeit.
+- **Tiere und Dorfbewohner:** Event-Mobs können ihnen nicht schaden und sie nicht wegschieben.
+- **Welt:** Event-Mobs droppen nichts, gehen nicht durch Portale und werden nie gespeichert, auch nicht bei einem Absturz.
+
+Normales Abbauen und Bauen geht während eines Events weiter. Mobs und Spieler können weiterhin Druckplatten auslösen.
 
 ## Bauen
 

@@ -5,8 +5,10 @@ import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -23,6 +25,7 @@ import java.util.UUID;
 /**
  * KrieseTroll – serverseitige Troll-Mod fuer Kriese SMP.
  * Befehle siehe {@link TrollCommands}, die einzelnen Trolls siehe {@link Trolls}.
+ * Admin-Abuse-Events siehe {@link AbuseCommands}, der Schutz dabei {@link Schutz}.
  */
 public class KrieseTroll implements ModInitializer {
 
@@ -45,15 +48,33 @@ public class KrieseTroll implements ModInitializer {
 
     @Override
     public void onInitialize() {
-        CommandRegistrationCallback.EVENT.register((dispatcher, registry, env) -> TrollCommands.register(dispatcher));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registry, env) -> {
+            TrollCommands.register(dispatcher);
+            AbuseCommands.register(dispatcher);
+        });
+        Schutz.register();
+        AbuseKraft.register();
         ServerTickEvents.END_SERVER_TICK.register(KrieseTroll::tick);
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> lastPos.remove(handler.getPlayer().getUUID()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            lastPos.remove(handler.getPlayer().getUUID());
+            AbuseKraft.forget(handler.getPlayer().getUUID());
+        });
         // Beim Stoppen nichts in der Welt zuruecklassen
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> clearTemporary());
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            AbuseEvents.stopAll(server);
+            AbuseBoss.stop();
+            AbuseKraft.clear();
+            Schutz.clear();
+            clearTemporary();
+        });
     }
 
     private static void tick(MinecraftServer server) {
         ticks++;
+        AbuseEvents.tick(server);
+        AbuseBoss.tick(server);
+        AbuseKraft.tick(server);
+        Schutz.tick(server);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             lastPos.put(p.getUUID(), p.position());
         }
@@ -86,6 +107,14 @@ public class KrieseTroll implements ModInitializer {
     /** Laesst das Entity nach {@code lifeTicks} Ticks wieder verschwinden (ohne Drops). */
     static void removeLater(Entity e, int lifeTicks) {
         temporary.add(new Temp(e, ticks + lifeTicks));
+    }
+
+    /** Kleine Wolke, wenn etwas auftaucht oder verschwindet. */
+    static void poof(Entity e) {
+        if (e.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.CLOUD, e.getX(), e.getY() + e.getBbHeight() / 2, e.getZ(), 10,
+                e.getBbWidth() / 2, e.getBbHeight() / 3, e.getBbWidth() / 2, 0.02);
+        }
     }
 
     private static void clearTemporary() {

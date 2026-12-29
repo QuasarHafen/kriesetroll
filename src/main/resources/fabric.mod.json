@@ -3,13 +3,14 @@
   "id": "kriesetroll",
   "version": "${version}",
   "name": "KrieseTroll",
-  "description": "Harmlose Admin-Trolls fuer Kriese SMP: Rueckwaerts-Teleport, Chicken-Jockey-Jumpscare, Inventar-Tausch, Helm ab, Item-Drop, Troll-Effekte.",
+  "description": "Harmlose Admin-Trolls fuer Kriese SMP: Rueckwaerts-Teleport, Chicken-Jockey-Jumpscare, Inventar-Tausch, Helm ab, Item-Drop, Troll-Effekte. Dazu Admin-Abuse-Events, bei denen nichts kaputt geht.",
   "authors": ["QuasarHafen"],
   "license": "MIT",
   "environment": "server",
   "entrypoints": {
     "main": ["de.smp.kriesetroll.KrieseTroll"]
   },
+  "mixins": ["kriesetroll.mixins.json"],
   "depends": {
     "fabricloader": ">=0.18.0",
     "minecraft": "~26.3",

@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "package": "de.smp.kriesetroll.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "EntityMixin",
+    "FarmlandBlockMixin",
+    "ItemStackMixin",
+    "LightningBoltMixin",
+    "RemoveBlockGoalMixin",
+    "TurtleEggBlockMixin"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}
