@@ -1,7 +1,7 @@
 # KrieseTroll
 
 Serverseitige Troll-Mod für Kriese SMP (Fabric, Minecraft 26.3). Die Spieler brauchen nichts zu installieren.
-`/troll` braucht OP-Level 2, `/abuse` nur Rang `owner`. Beim Trollen gilt: Rückmeldung bekommt nur der Admin, das Opfer merkt nur den Troll.
+`/troll` braucht OP-Level 2, `/abuse` Rang `owner` (alle anderen nur während einer Admin-Abuse-Runde). Beim Trollen gilt: Rückmeldung bekommt nur der Admin, das Opfer merkt nur den Troll.
 
 ## Befehle
 
@@ -32,7 +32,13 @@ Effekte: `uebelkeit`, `langsamkeit`, `abbaulahmung`, `blindheit`, `dunkelheit`, 
 
 ## Admin-Abuse (`/abuse`)
 
-Nur für Spieler in der LuckPerms-Gruppe `owner` und die Konsole. Ohne LuckPerms: OP-Level 4.
+Immer verfügbar für die LuckPerms-Gruppe `owner` und die Konsole. Ohne LuckPerms: OP-Level 4.
+
+**Runde für alle:** Mit `/abuse start [minuten]` (1–60, Standard 10) öffnet der Owner eine Runde. Bis sie abläuft
+oder er `/abuse ende` eingibt, können alle Spieler `/abuse` benutzen. Am Ende wird alles gestoppt.
+Mitspieler haben 10 s Pause zwischen zwei Aktionen, Events dauern bei ihnen höchstens 60 s, und
+`start`, `ende` und `stop` bleiben beim Owner. Nach einem Neustart ist die Runde immer zu.
+
 `[sekunden]` ist optional (5–600, Standard 45). Mehrere Events können gleichzeitig laufen.
 
 | Befehl | Was passiert |
@@ -47,9 +53,10 @@ Nur für Spieler in der LuckPerms-Gruppe `owner` und die Konsole. Ohne LuckPerms
 | `/abuse riesen [sekunden]` / `zwerge` | alle Spieler 2,5-fach bzw. 0,4-fach so groß |
 | `/abuse chaos [sekunden]` | drei zufällige Events auf einmal |
 | `/abuse boss zombie\|spinne\|huhn [spieler]` | Riesen-Boss mit Bossleiste, 150 Leben pro Spieler (max. 1000), höchstens 4 Minuten |
-| `/abuse kraft blitz\|werfen\|greifen\|aus` | Rechtsklick mit Lohenrute: Blitz, Spieler hochwerfen, Spieler greifen und tragen (Schleichen + Klick wirft) |
+| `/abuse kraft blitz\|werfen\|greifen\|aus` | Rechtsklick mit Stock oder Lohenrute: Blitz, Spieler hochwerfen, Spieler greifen und tragen (Schleichen + Klick wirft) |
 | `/abuse schleudern <spieler>` | hochschleudern, landet sanft |
-| `/abuse stop` | beendet alles sofort |
+| `/abuse stop` | beendet alle Events sofort, eine Runde bleibt offen (nur Owner) |
+| `/abuse start [minuten]` / `ende` | Runde für alle öffnen / schließen (nur Owner) |
 
 ### Was dabei geschützt ist
 

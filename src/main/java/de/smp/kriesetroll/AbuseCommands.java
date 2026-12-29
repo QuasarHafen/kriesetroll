@@ -24,20 +24,33 @@ import static de.smp.kriesetroll.KrieseTroll.msg;
  * /abuse boss zombie|spinne|huhn [spieler]
  * /abuse kraft blitz|werfen|greifen|aus
  * /abuse schleudern &lt;spieler&gt;
- * /abuse stop
+ * /abuse start [minuten]              Runde oeffnen: alle duerfen /abuse benutzen (nur Owner)
+ * /abuse ende                         Runde schliessen und alles stoppen (nur Owner)
+ * /abuse stop                         laufende Events stoppen (nur Owner)
  */
 final class AbuseCommands {
 
     private static final int DEFAULT_SECONDS = 45;
+    private static final int DEFAULT_MINUTES = 10;
     private static final int BOSS_SECONDS = 240;
 
     private AbuseCommands() {}
 
     static void register(CommandDispatcher<CommandSourceStack> d) {
-        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("abuse").requires(Owner::allowed);
+        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("abuse").requires(Owner::mayUse);
+
+        root.then(Commands.literal("start").requires(Owner::allowed)
+            .executes(c -> open(c, DEFAULT_MINUTES))
+            .then(Commands.argument("minuten", IntegerArgumentType.integer(1, 60))
+                .executes(c -> open(c, IntegerArgumentType.getInteger(c, "minuten")))));
+        root.then(Commands.literal("ende").requires(Owner::allowed).executes(c -> {
+            if (!AbuseRunde.isOpen()) return fail(c, "Es laeuft gerade keine Runde");
+            AbuseRunde.close(c.getSource().getServer());
+            return ok(c, "Runde beendet");
+        }));
 
         for (AbuseEvents.Event e : AbuseEvents.Event.values()) {
-            root.then(timed(e.id, (c, s) -> startEvent(c, e, s)));
+            root.then(timed(e.id, (c, s) -> mustWait(c) ? 0 : startEvent(c, e, s)));
         }
         root.then(timed("chaos", AbuseCommands::chaos));
 
@@ -54,7 +67,7 @@ final class AbuseCommands {
         for (AbuseKraft.Kraft k : AbuseKraft.Kraft.values()) {
             kraft.then(Commands.literal(k.name().toLowerCase(Locale.ROOT)).executes(c -> {
                 AbuseKraft.setMode(c.getSource().getPlayerOrException(), k);
-                return ok(c, "Kraft §a" + k.name().toLowerCase(Locale.ROOT) + "§7: Lohenrute in die Hand nehmen und Rechtsklick");
+                return ok(c, "Kraft §a" + k.name().toLowerCase(Locale.ROOT) + "§7: Stock oder Lohenrute in die Hand nehmen und Rechtsklick");
             }));
         }
         kraft.then(Commands.literal("aus").executes(c -> {
@@ -64,13 +77,15 @@ final class AbuseCommands {
         root.then(kraft);
 
         root.then(Commands.literal("schleudern").then(Commands.argument("spieler", EntityArgument.players()).executes(c -> {
+            if (mustWait(c)) return 0;
             var targets = EntityArgument.getPlayers(c, "spieler");
             for (ServerPlayer p : targets) AbuseKraft.launch(p);
+            markUsed(c);
             ok(c, targets.size() + " Spieler geschleudert");
             return targets.size();
         })));
 
-        root.then(Commands.literal("stop").executes(c -> {
+        root.then(Commands.literal("stop").requires(Owner::allowed).executes(c -> {
             AbuseEvents.stopAll(c.getSource().getServer());
             AbuseBoss.stop();
             AbuseKraft.releaseAll();
@@ -86,13 +101,37 @@ final class AbuseCommands {
                 .executes(c -> run.applyAsInt(c, IntegerArgumentType.getInteger(c, "sekunden"))));
     }
 
-    private static int startEvent(CommandContext<CommandSourceStack> c, AbuseEvents.Event e, int seconds) {
+    private static int open(CommandContext<CommandSourceStack> c, int minutes) {
+        AbuseRunde.open(c.getSource().getServer(), minutes);
+        return ok(c, "Runde offen fuer " + minutes + " min, vorher beenden mit /abuse ende");
+    }
+
+    /** Mitspieler muessen zwischen zwei Aktionen kurz warten, Owner nicht. */
+    private static boolean mustWait(CommandContext<CommandSourceStack> c) {
+        ServerPlayer p = c.getSource().getPlayer();
+        if (p == null || Owner.allowed(c.getSource())) return false;
+        long wait = AbuseRunde.waitSeconds(p);
+        if (wait > 0) fail(c, "Warte noch " + wait + " s");
+        return wait > 0;
+    }
+
+    private static void markUsed(CommandContext<CommandSourceStack> c) {
+        ServerPlayer p = c.getSource().getPlayer();
+        if (p != null && !Owner.allowed(c.getSource())) AbuseRunde.used(p);
+    }
+
+    private static int startEvent(CommandContext<CommandSourceStack> c, AbuseEvents.Event e, int wanted) {
+        boolean owner = Owner.allowed(c.getSource());
+        int seconds = owner ? wanted : Math.min(wanted, AbuseRunde.MAX_SECONDS);
+        if (!owner && AbuseEvents.activeIds().contains(e.id)) return fail(c, e.id + " laeuft schon");
         String error = AbuseEvents.start(c.getSource().getServer(), e, seconds);
         if (error != null) return fail(c, e.id + " nicht moeglich: " + error);
+        markUsed(c);
         return ok(c, "§a" + e.id + " §7laeuft fuer " + seconds + " s");
     }
 
     private static int chaos(CommandContext<CommandSourceStack> c, int seconds) {
+        if (mustWait(c)) return 0;
         List<AbuseEvents.Event> all = new ArrayList<>(List.of(AbuseEvents.Event.values()));
         Collections.shuffle(all);
         // Riesen und Zwerge schliessen sich aus
@@ -104,8 +143,10 @@ final class AbuseCommands {
     }
 
     private static int boss(CommandContext<CommandSourceStack> c, ServerPlayer near, AbuseBoss.Kind k) throws CommandSyntaxException {
+        if (mustWait(c)) return 0;
         String error = AbuseBoss.start(c.getSource().getServer(), near, k, BOSS_SECONDS);
         if (error != null) return fail(c, "Boss nicht moeglich: " + error);
+        markUsed(c);
         return ok(c, "§a" + k.id + " §7ist da");
     }
 

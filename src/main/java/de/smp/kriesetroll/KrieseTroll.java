@@ -61,6 +61,7 @@ public class KrieseTroll implements ModInitializer {
         });
         // Beim Stoppen nichts in der Welt zuruecklassen
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            AbuseRunde.reset();
             AbuseEvents.stopAll(server);
             AbuseBoss.stop();
             AbuseKraft.clear();
@@ -71,6 +72,7 @@ public class KrieseTroll implements ModInitializer {
 
     private static void tick(MinecraftServer server) {
         ticks++;
+        AbuseRunde.tick(server);
         AbuseEvents.tick(server);
         AbuseBoss.tick(server);
         AbuseKraft.tick(server);

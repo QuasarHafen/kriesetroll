@@ -29,7 +29,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** Owner-Kraefte: Rechtsklick mit einer Lohenrute in der Hand. */
+/** Admin-Kraefte: Rechtsklick mit einem Stock oder einer Lohenrute in der Hand. */
 final class AbuseKraft {
 
     enum Kraft { BLITZ, WERFEN, GREIFEN }
@@ -82,7 +82,7 @@ final class AbuseKraft {
     private static InteractionResult use(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || !(player instanceof ServerPlayer p)) return InteractionResult.PASS;
         Kraft k = mode.get(p.getUUID());
-        if (k == null || !p.getMainHandItem().is(Items.BLAZE_ROD) || !Owner.isOwner(p)) return InteractionResult.PASS;
+        if (k == null || !isWand(p) || !Owner.mayUse(p)) return InteractionResult.PASS;
         // Ein Klick kann als Block- UND Item-Klick ankommen -> nur einmal ausloesen
         Long last = lastUse.get(p.getUUID());
         if (last == null || now - last >= 4) {
@@ -90,6 +90,11 @@ final class AbuseKraft {
             fire(p, k);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    /** Lohenrute oder einfacher Stock, damit bei einer Runde jeder mitmachen kann. */
+    private static boolean isWand(ServerPlayer p) {
+        return p.getMainHandItem().is(Items.BLAZE_ROD) || p.getMainHandItem().is(Items.STICK);
     }
 
     static void fire(ServerPlayer p, Kraft k) {

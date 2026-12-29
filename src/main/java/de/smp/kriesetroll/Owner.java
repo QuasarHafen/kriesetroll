@@ -11,7 +11,7 @@ import java.util.UUID;
 
 /**
  * Wer darf /abuse? Mit LuckPerms nur die Gruppe "owner", ohne LuckPerms nur OP-Level 4.
- * Die Server-Konsole darf immer.
+ * Die Server-Konsole darf immer. Waehrend einer {@link AbuseRunde} duerfen alle mitmachen.
  */
 final class Owner {
 
@@ -31,6 +31,15 @@ final class Owner {
     static boolean isOwner(ServerPlayer p) {
         if (LUCKPERMS) return LuckPermsCheck.isOwner(p.getUUID());
         return Commands.<CommandSourceStack>hasPermission(Commands.LEVEL_OWNERS).test(p.createCommandSourceStack());
+    }
+
+    /** Owner immer, alle anderen nur waehrend einer Admin-Abuse-Runde. */
+    static boolean mayUse(CommandSourceStack source) {
+        return allowed(source) || (source.getPlayer() != null && AbuseRunde.isOpen());
+    }
+
+    static boolean mayUse(ServerPlayer p) {
+        return AbuseRunde.isOpen() || isOwner(p);
     }
 
     /** Eigene Klasse, damit ohne LuckPerms nichts davon geladen wird. */
